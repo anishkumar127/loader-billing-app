@@ -61,48 +61,10 @@ const AppDataContext = createContext<AppDataContextValue | null>(null);
 
 function createSeedState(): AppState {
   return {
-    companies: [
-      {
-        id: createId('company'),
-        name: 'Sachin Enterprises',
-        address: 'Chak 4 G, Village Kalyan, Sriganganagar, Rajasthan - 335001',
-        phone: '7031629000',
-        gst: 'Loader billing profile',
-        notes: '',
-      },
-    ],
-    customers: [
-      {
-        id: createId('customer'),
-        name: 'DR. S.S. Tanta MCH & RC',
-        siteName: 'Jan Sewa Hospital',
-        address: 'Sriganganagar, Rajasthan',
-        contactPerson: '',
-        phone: '',
-        notes: '',
-      },
-    ],
-    machines: [
-      {
-        id: createId('machine'),
-        name: 'Loader',
-        code: 'LDR-01',
-        type: 'Mitti / material shifting',
-        registrationNumber: '',
-        notes: '',
-      },
-    ],
-    banks: [
-      {
-        id: createId('bank'),
-        bankName: 'State Bank of India',
-        accountHolder: 'Sachin Kumar S/O Richhpal',
-        accountNumber: '61322789379',
-        ifsc: 'SBIN0031570',
-        branch: '',
-        accountType: 'Saving Account',
-      },
-    ],
+    companies: [],
+    customers: [],
+    machines: [],
+    banks: [],
     bills: [],
     settings: {
       nextBillSequence: 1,

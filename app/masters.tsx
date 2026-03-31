@@ -139,7 +139,7 @@ export default function MastersScreen() {
 
       <Surface>
         <Text style={styles.tipText}>
-          Tip: sample company, customer, machine, and bank data is already seeded from your invoice reference. Edit it here whenever details change.
+          Add your company, customer, machine, and bank details here first. New bills can then reuse these saved profiles.
         </Text>
 
         <MasterManagerSection
