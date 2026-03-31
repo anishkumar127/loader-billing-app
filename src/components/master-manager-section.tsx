@@ -23,7 +23,10 @@ interface MasterManagerSectionProps {
   fields: MasterFieldConfig[];
   values: Record<string, string>;
   submitLabel: string;
+  emptyTitle?: string;
   emptyText: string;
+  editLabel?: string;
+  deleteLabel?: string;
   onChange: (key: string, value: string) => void;
   onSubmit: () => void;
   onCancel?: () => void;
@@ -38,7 +41,10 @@ export function MasterManagerSection({
   fields,
   values,
   submitLabel,
+  emptyTitle = 'Nothing saved yet',
   emptyText,
+  editLabel = 'Edit',
+  deleteLabel = 'Delete',
   onChange,
   onSubmit,
   onCancel,
@@ -51,7 +57,7 @@ export function MasterManagerSection({
       <Text style={styles.description}>{description}</Text>
 
       {items.length === 0 ? (
-        <EmptyCard title="Nothing saved yet" description={emptyText} />
+        <EmptyCard title={emptyTitle} description={emptyText} />
       ) : (
         items.map((item) => (
           <View key={item.id} style={styles.itemCard}>
@@ -64,10 +70,10 @@ export function MasterManagerSection({
 
             <View style={styles.actions}>
               <Pressable onPress={() => onEdit(item.id)}>
-                <Text style={styles.editAction}>Edit</Text>
+                <Text style={styles.editAction}>{editLabel}</Text>
               </Pressable>
               <Pressable onPress={() => onDelete(item.id)}>
-                <Text style={styles.deleteAction}>Delete</Text>
+                <Text style={styles.deleteAction}>{deleteLabel}</Text>
               </Pressable>
             </View>
           </View>

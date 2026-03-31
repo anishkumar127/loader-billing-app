@@ -13,8 +13,9 @@ import {
   Surface,
   ValidationModal,
 } from '../../src/components/common';
+import { getStrings } from '../../src/i18n/translations';
 import { useAppData } from '../../src/store/app-store';
-import { formatCurrency } from '../../src/utils/calculations';
+import { formatCurrency, formatDurationLocalized } from '../../src/utils/calculations';
 import { validateBillForPdf } from '../../src/utils/pdf-validation';
 
 function readParam(value: string | string[] | undefined): string {
@@ -41,34 +42,43 @@ export default function BillEditorScreen() {
     updateBillDiesel,
     deleteBill,
     deleteEntry,
+    settings: { language },
   } = useAppData();
+  const strings = getStrings(language);
 
   const bill = bills.find((item) => item.id === billId);
   const [showValidationModal, setShowValidationModal] = useState(false);
+  const selectedCompany = bill ? companies.find((item) => item.id === bill.companyProfileId) : undefined;
+  const selectedCustomer = bill ? customers.find((item) => item.id === bill.customerProfileId) : undefined;
+  const selectedMachine = bill ? machines.find((item) => item.id === bill.machineProfileId) : undefined;
+  const selectedBank = bill ? banks.find((item) => item.id === bill.bankProfileId) : undefined;
+  const pdfValidation = useMemo(
+    () =>
+      !bill
+        ? {
+            isValid: false,
+            missingItems: [],
+            needsMasters: false,
+            needsEntries: false,
+          }
+        : validateBillForPdf({
+            bill,
+            language,
+            company: selectedCompany,
+            customer: selectedCustomer,
+            machine: selectedMachine,
+            bank: selectedBank,
+          }),
+    [bill, language, selectedBank, selectedCompany, selectedCustomer, selectedMachine]
+  );
 
   if (!bill) {
     return (
       <ScreenScrollView>
-        <EmptyCard title="Bill not found" description="This bill no longer exists. Go back and create a new monthly bill." />
+        <EmptyCard title={strings.entry.billNotFoundTitle} description={strings.entry.billNotFoundDescription} />
       </ScreenScrollView>
     );
   }
-
-  const selectedCompany = companies.find((item) => item.id === bill.companyProfileId);
-  const selectedCustomer = customers.find((item) => item.id === bill.customerProfileId);
-  const selectedMachine = machines.find((item) => item.id === bill.machineProfileId);
-  const selectedBank = banks.find((item) => item.id === bill.bankProfileId);
-  const pdfValidation = useMemo(
-    () =>
-      validateBillForPdf({
-        bill,
-        company: selectedCompany,
-        customer: selectedCustomer,
-        machine: selectedMachine,
-        bank: selectedBank,
-      }),
-    [bill, selectedBank, selectedCompany, selectedCustomer, selectedMachine]
-  );
 
   const handlePreviewPress = () => {
     if (!pdfValidation.isValid) {
@@ -83,49 +93,49 @@ export default function BillEditorScreen() {
     <>
       <ScreenScrollView>
         <SectionTitle
-          eyebrow={`Bill #${bill.billNumber}`}
+          eyebrow={`${strings.dashboard.billPrefix} #${bill.billNumber}`}
           title={bill.monthLabel}
-          description="Edit invoice details, add daily working rows, and preview the final A4 PDF."
+          description={strings.bill.description}
         />
 
         <Surface>
-          <Text style={styles.blockTitle}>Bill details</Text>
-          <LabeledInput label="Bill number" value={bill.billNumber} onChangeText={(value) => updateBillMeta(bill.id, { billNumber: value })} placeholder="01" />
+          <Text style={styles.blockTitle}>{strings.bill.billDetails}</Text>
+          <LabeledInput label={strings.bill.billNumber} value={bill.billNumber} onChangeText={(value) => updateBillMeta(bill.id, { billNumber: value })} placeholder="01" />
           <LabeledInput
-            label="Bill date"
+            label={strings.bill.billDate}
             value={bill.billDate}
             onChangeText={(value) => updateBillMeta(bill.id, { billDate: value })}
             placeholder="YYYY-MM-DD"
-            helperText="Use ISO date format."
+            helperText={strings.bill.billDateHelper}
           />
           <LabeledInput
-            label="Month label"
+            label={strings.bill.monthLabel}
             value={bill.monthLabel}
             onChangeText={(value) => updateBillMeta(bill.id, { monthLabel: value })}
             placeholder="December 2025"
           />
           <LabeledInput
-            label="Hourly rate"
+            label={strings.bill.hourlyRate}
             value={String(bill.hourlyRate)}
             onChangeText={(value) => updateBillMeta(bill.id, { hourlyRate: parseNumber(value) })}
             placeholder="1200"
             keyboardType="number-pad"
-            helperText="All row amounts auto-refresh from this rate."
+            helperText={strings.bill.hourlyRateHelper}
           />
           <LabeledInput
-            label="Notes"
+            label={strings.bill.notes}
             value={bill.notes}
             onChangeText={(value) => updateBillMeta(bill.id, { notes: value })}
-            placeholder="Optional invoice notes"
+            placeholder={strings.bill.notesPlaceholder}
             multiline
           />
         </Surface>
 
         <Surface>
-          <Text style={styles.blockTitle}>Select masters</Text>
-          <Text style={styles.blockDescription}>Tap one card from each section. These saved details will be printed on the PDF.</Text>
+          <Text style={styles.blockTitle}>{strings.bill.selectMasters}</Text>
+          <Text style={styles.blockDescription}>{strings.bill.selectMastersDescription}</Text>
 
-          <Text style={styles.selectionHeading}>Company</Text>
+          <Text style={styles.selectionHeading}>{strings.bill.company}</Text>
           <View style={styles.selectionGrid}>
             {companies.map((company) => (
               <SelectionCard
@@ -138,7 +148,7 @@ export default function BillEditorScreen() {
             ))}
           </View>
 
-          <Text style={styles.selectionHeading}>Customer / site</Text>
+          <Text style={styles.selectionHeading}>{strings.bill.customerSite}</Text>
           <View style={styles.selectionGrid}>
             {customers.map((customer) => (
               <SelectionCard
@@ -151,7 +161,7 @@ export default function BillEditorScreen() {
             ))}
           </View>
 
-          <Text style={styles.selectionHeading}>Machine</Text>
+          <Text style={styles.selectionHeading}>{strings.bill.machine}</Text>
           <View style={styles.selectionGrid}>
             {machines.map((machine) => (
               <SelectionCard
@@ -164,7 +174,7 @@ export default function BillEditorScreen() {
             ))}
           </View>
 
-          <Text style={styles.selectionHeading}>Bank</Text>
+          <Text style={styles.selectionHeading}>{strings.bill.bank}</Text>
           <View style={styles.selectionGrid}>
             {banks.map((bank) => (
               <SelectionCard
@@ -178,24 +188,24 @@ export default function BillEditorScreen() {
           </View>
 
           {!selectedCompany || !selectedCustomer || !selectedMachine || !selectedBank ? (
-            <Text style={styles.warningText}>Select all masters before sharing the PDF. You can manage them anytime from the Masters screen.</Text>
+            <Text style={styles.warningText}>{strings.bill.selectMastersWarning}</Text>
           ) : null}
 
           <View style={styles.inlineActions}>
-            <ActionButton label="Open Masters" onPress={() => router.push('/masters')} variant="secondary" />
+            <ActionButton label={strings.common.openMasters} onPress={() => router.push('/masters')} variant="secondary" />
           </View>
         </Surface>
 
         <Surface>
-          <Text style={styles.blockTitle}>Daily work entries</Text>
-          <Text style={styles.blockDescription}>Same-day shifts only. Break defaults to 30 minutes and remains editable per row.</Text>
+          <Text style={styles.blockTitle}>{strings.bill.dailyWorkEntries}</Text>
+          <Text style={styles.blockDescription}>{strings.bill.dailyWorkDescription}</Text>
 
           <View style={styles.inlineActions}>
-            <ActionButton label="Add Entry" onPress={() => router.push(`/bills/${bill.id}/entry`)} />
+            <ActionButton label={strings.common.addEntry} onPress={() => router.push(`/bills/${bill.id}/entry`)} />
           </View>
 
           {bill.entries.length === 0 ? (
-            <EmptyCard title="No work entries yet" description="Add each day's start time, end time, break, and let the app calculate total time and amount." />
+            <EmptyCard title={strings.bill.noEntriesTitle} description={strings.bill.noEntriesDescription} />
           ) : (
             bill.entries.map((entry) => (
               <Surface key={entry.id} style={styles.entryCard}>
@@ -203,22 +213,22 @@ export default function BillEditorScreen() {
                   <View>
                     <Text style={styles.entryDate}>{entry.date}</Text>
                     <Text style={styles.entryMeta}>
-                      {entry.startTime} to {entry.endTime} • Break {entry.breakMinutes} min
+                      {entry.startTime} - {entry.endTime} • {strings.bill.breakShort} {entry.breakMinutes} {strings.bill.minShort}
                     </Text>
                   </View>
                   <Text style={styles.entryAmount}>{formatCurrency(entry.amount)}</Text>
                 </View>
 
-                <KeyValueRow label="Duration" value={entry.displayDuration} />
+                <KeyValueRow label={strings.bill.duration} value={formatDurationLocalized(entry.totalMinutes, language)} />
 
                 <View style={styles.inlineActions}>
-                  <ActionButton label="Edit" onPress={() => router.push(`/bills/${bill.id}/entry?entryId=${entry.id}`)} variant="secondary" />
+                  <ActionButton label={strings.common.edit} onPress={() => router.push(`/bills/${bill.id}/entry?entryId=${entry.id}`)} variant="secondary" />
                   <ActionButton
-                    label="Delete"
+                    label={strings.common.delete}
                     onPress={() =>
-                      Alert.alert('Delete entry?', `Remove entry for ${entry.date}?`, [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Delete', style: 'destructive', onPress: () => deleteEntry(bill.id, entry.id) },
+                      Alert.alert(strings.bill.deleteEntryTitle, `${strings.bill.deleteEntryPrefix} ${entry.date}?`, [
+                        { text: strings.common.cancel, style: 'cancel' },
+                        { text: strings.common.delete, style: 'destructive', onPress: () => deleteEntry(bill.id, entry.id) },
                       ])
                     }
                     variant="ghost"
@@ -230,56 +240,56 @@ export default function BillEditorScreen() {
         </Surface>
 
         <Surface>
-          <Text style={styles.blockTitle}>Diesel deduction</Text>
+          <Text style={styles.blockTitle}>{strings.bill.dieselDeduction}</Text>
           <LabeledInput
-            label="From date"
+            label={strings.bill.fromDate}
             value={bill.diesel.fromDate}
             onChangeText={(value) => updateBillDiesel(bill.id, { fromDate: value })}
             placeholder="YYYY-MM-DD"
           />
           <LabeledInput
-            label="To date"
+            label={strings.bill.toDate}
             value={bill.diesel.toDate}
             onChangeText={(value) => updateBillDiesel(bill.id, { toDate: value })}
             placeholder="YYYY-MM-DD"
           />
           <LabeledInput
-            label="Total litres"
+            label={strings.bill.totalLitres}
             value={String(bill.diesel.litres)}
             onChangeText={(value) => updateBillDiesel(bill.id, { litres: parseNumber(value) })}
             placeholder="1335"
             keyboardType="numeric"
           />
           <LabeledInput
-            label="Rate per litre"
+            label={strings.bill.ratePerLitre}
             value={String(bill.diesel.ratePerLitre)}
             onChangeText={(value) => updateBillDiesel(bill.id, { ratePerLitre: parseNumber(value) })}
             placeholder="90"
             keyboardType="numeric"
           />
-          <KeyValueRow label="Diesel amount" value={formatCurrency(bill.totals.dieselAmount)} highlight />
+          <KeyValueRow label={strings.bill.dieselAmount} value={formatCurrency(bill.totals.dieselAmount)} highlight />
         </Surface>
 
         <Surface>
-          <Text style={styles.blockTitle}>Bill totals</Text>
-          <KeyValueRow label="Selected company" value={selectedCompany?.name ?? 'Not selected'} />
-          <KeyValueRow label="Selected customer" value={selectedCustomer?.name ?? 'Not selected'} />
-          <KeyValueRow label="Selected machine" value={selectedMachine?.name ?? 'Not selected'} />
-          <KeyValueRow label="Work total" value={formatCurrency(bill.totals.workTotal)} />
-          <KeyValueRow label="Diesel deduction" value={formatCurrency(bill.totals.dieselAmount)} />
-          <KeyValueRow label="Net payable" value={formatCurrency(bill.totals.netPayable)} highlight />
-          <KeyValueRow label="Combined running time" value={bill.totals.displayDuration} />
+          <Text style={styles.blockTitle}>{strings.bill.billTotals}</Text>
+          <KeyValueRow label={strings.bill.selectedCompany} value={selectedCompany?.name ?? strings.common.notSelected} />
+          <KeyValueRow label={strings.bill.selectedCustomer} value={selectedCustomer?.name ?? strings.common.notSelected} />
+          <KeyValueRow label={strings.bill.selectedMachine} value={selectedMachine?.name ?? strings.common.notSelected} />
+          <KeyValueRow label={strings.bill.workTotal} value={formatCurrency(bill.totals.workTotal)} />
+          <KeyValueRow label={strings.bill.dieselDeduction} value={formatCurrency(bill.totals.dieselAmount)} />
+          <KeyValueRow label={strings.bill.netPayable} value={formatCurrency(bill.totals.netPayable)} highlight />
+          <KeyValueRow label={strings.bill.combinedRunningTime} value={formatDurationLocalized(bill.totals.totalMinutes, language)} />
         </Surface>
 
         <View style={styles.footerActions}>
-          <ActionButton label="Preview A4 PDF" onPress={handlePreviewPress} />
+          <ActionButton label={strings.common.previewPdf} onPress={handlePreviewPress} />
           <ActionButton
-            label="Delete Bill"
+            label={strings.bill.deleteBill}
             onPress={() =>
-              Alert.alert('Delete bill?', 'This monthly bill and all its entries will be removed.', [
-                { text: 'Cancel', style: 'cancel' },
+              Alert.alert(strings.bill.deleteBillTitle, strings.bill.deleteBillMessage, [
+                { text: strings.common.cancel, style: 'cancel' },
                 {
-                  text: 'Delete',
+                  text: strings.common.delete,
                   style: 'destructive',
                   onPress: () => {
                     deleteBill(bill.id);
@@ -295,10 +305,10 @@ export default function BillEditorScreen() {
 
       <ValidationModal
         visible={showValidationModal}
-        title="Complete the bill before PDF preview"
-        description="Please fill the required details below so the invoice preview and PDF come out correctly."
+        title={strings.validation.completeBillPreviewTitle}
+        description={strings.validation.completeBillPreviewDescription}
         items={pdfValidation.missingItems}
-        primaryLabel={pdfValidation.needsMasters ? 'Open Masters' : 'Add Entry'}
+        primaryLabel={pdfValidation.needsMasters ? strings.common.openMasters : strings.common.addEntry}
         onPrimaryPress={() => {
           setShowValidationModal(false);
           if (pdfValidation.needsMasters) {
@@ -308,7 +318,8 @@ export default function BillEditorScreen() {
 
           router.push(`/bills/${bill.id}/entry`);
         }}
-        secondaryLabel={pdfValidation.needsMasters && pdfValidation.needsEntries ? 'Add Entry' : undefined}
+        secondaryLabel={pdfValidation.needsMasters && pdfValidation.needsEntries ? strings.common.addEntry : undefined}
+        closeLabel={strings.common.close}
         onSecondaryPress={
           pdfValidation.needsMasters && pdfValidation.needsEntries
             ? () => {

@@ -182,6 +182,7 @@ export function ValidationModal({
   onPrimaryPress,
   secondaryLabel,
   onSecondaryPress,
+  closeLabel = 'Close',
   onClose,
 }: {
   visible: boolean;
@@ -192,6 +193,7 @@ export function ValidationModal({
   onPrimaryPress: () => void;
   secondaryLabel?: string;
   onSecondaryPress?: () => void;
+  closeLabel?: string;
   onClose: () => void;
 }) {
   return (
@@ -218,7 +220,7 @@ export function ValidationModal({
             {secondaryLabel && onSecondaryPress ? (
               <ActionButton label={secondaryLabel} onPress={onSecondaryPress} variant="secondary" />
             ) : null}
-            <ActionButton label="Close" onPress={onClose} variant="ghost" />
+            <ActionButton label={closeLabel} onPress={onClose} variant="ghost" />
           </View>
         </View>
       </View>

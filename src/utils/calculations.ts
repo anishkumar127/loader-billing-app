@@ -1,4 +1,4 @@
-import type { Bill, BillTotals, DieselSummary, WorkEntry } from '../types';
+import type { Bill, BillTotals, DieselSummary, Language, WorkEntry } from '../types';
 
 export function formatCurrency(value: number): string {
   return `Rs. ${new Intl.NumberFormat('en-IN', {
@@ -10,6 +10,18 @@ export function formatDuration(totalMinutes: number): string {
   const safeMinutes = Math.max(0, Math.round(totalMinutes));
   const hours = Math.floor(safeMinutes / 60);
   const minutes = safeMinutes % 60;
+  return `${String(hours).padStart(2, '0')} HOURS ${String(minutes).padStart(2, '0')} MINUTES`;
+}
+
+export function formatDurationLocalized(totalMinutes: number, language: Language): string {
+  const safeMinutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(safeMinutes / 60);
+  const minutes = safeMinutes % 60;
+
+  if (language === 'hi') {
+    return `${String(hours).padStart(2, '0')} घंटे ${String(minutes).padStart(2, '0')} मिनट`;
+  }
+
   return `${String(hours).padStart(2, '0')} HOURS ${String(minutes).padStart(2, '0')} MINUTES`;
 }
 

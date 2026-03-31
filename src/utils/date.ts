@@ -1,3 +1,5 @@
+import type { Language } from '../types';
+
 function pad(value: number): string {
   return String(value).padStart(2, '0');
 }
@@ -7,8 +9,8 @@ export function getTodayIso(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-export function getCurrentMonthLabel(date = new Date()): string {
-  return new Intl.DateTimeFormat('en-IN', {
+export function getCurrentMonthLabel(date = new Date(), language: Language = 'en'): string {
+  return new Intl.DateTimeFormat(language === 'hi' ? 'hi-IN' : 'en-IN', {
     month: 'long',
     year: 'numeric',
   }).format(date);

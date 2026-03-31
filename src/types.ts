@@ -1,4 +1,5 @@
 export type Identifier = string;
+export type Language = 'en' | 'hi';
 
 export interface CompanyProfile {
   id: Identifier;
@@ -91,6 +92,7 @@ export interface AppState {
   bills: Bill[];
   settings: {
     nextBillSequence: number;
+    language: Language;
   };
 }
 
