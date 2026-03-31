@@ -38,11 +38,11 @@ export default function DashboardScreen() {
 
   return (
     <ScreenScrollView>
-      <SectionTitle
+      {/* <SectionTitle
         eyebrow="Construction billing"
-        title="Track loader hours, diesel, and A4 invoices"
-        description="Offline Expo app for monthly loader records with local storage and ready-to-share PDF bills."
-      />
+        // title="Track loader hours, diesel, and A4 invoices"
+        // description="Offline Expo app for monthly loader records with local storage and ready-to-share PDF bills."
+      /> */}
 
       <Surface style={styles.heroCard}>
         <Text style={styles.heroTitle}>Built for construction site daily running records</Text>
