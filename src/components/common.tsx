@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -169,6 +170,59 @@ export function EmptyCard({ title, description }: { title: string; description: 
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyDescription}>{description}</Text>
     </Surface>
+  );
+}
+
+export function ValidationModal({
+  visible,
+  title,
+  description,
+  items,
+  primaryLabel,
+  onPrimaryPress,
+  secondaryLabel,
+  onSecondaryPress,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  description: string;
+  items: string[];
+  primaryLabel: string;
+  onPrimaryPress: () => void;
+  secondaryLabel?: string;
+  onSecondaryPress?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalCard}>
+          <View style={styles.modalBadge}>
+            <Text style={styles.modalBadgeText}>!</Text>
+          </View>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <Text style={styles.modalDescription}>{description}</Text>
+
+          <View style={styles.modalList}>
+            {items.map((item, index) => (
+              <View key={`${item}-${index}`} style={styles.modalListRow}>
+                <View style={styles.modalBullet} />
+                <Text style={styles.modalListText}>{item}</Text>
+              </View>
+            ))}
+          </View>
+
+          <View style={styles.modalActions}>
+            <ActionButton label={primaryLabel} onPress={onPrimaryPress} />
+            {secondaryLabel && onSecondaryPress ? (
+              <ActionButton label={secondaryLabel} onPress={onSecondaryPress} variant="secondary" />
+            ) : null}
+            <ActionButton label="Close" onPress={onClose} variant="ghost" />
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -368,5 +422,78 @@ const styles = StyleSheet.create({
     color: '#756653',
     fontSize: 14,
     lineHeight: 21,
+  },
+  modalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(18, 12, 8, 0.55)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 22,
+  },
+  modalCard: {
+    backgroundColor: '#fff9ef',
+    borderColor: '#ecd7b2',
+    borderRadius: 30,
+    borderWidth: 1,
+    maxWidth: 420,
+    padding: 22,
+    width: '100%',
+  },
+  modalBadge: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#f7dfd2',
+    borderRadius: 16,
+    height: 42,
+    justifyContent: 'center',
+    marginBottom: 14,
+    width: 42,
+  },
+  modalBadgeText: {
+    color: '#b05833',
+    fontSize: 24,
+    fontWeight: '800',
+  },
+  modalTitle: {
+    color: '#1c1712',
+    fontSize: 24,
+    fontWeight: '800',
+    lineHeight: 28,
+  },
+  modalDescription: {
+    color: '#6e614f',
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 10,
+  },
+  modalList: {
+    backgroundColor: '#fffdf8',
+    borderColor: '#ead8b8',
+    borderRadius: 22,
+    borderWidth: 1,
+    marginTop: 18,
+    padding: 14,
+  },
+  modalListRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 10,
+  },
+  modalBullet: {
+    backgroundColor: '#ba6237',
+    borderRadius: 4,
+    height: 8,
+    marginTop: 6,
+    width: 8,
+  },
+  modalListText: {
+    color: '#3f3328',
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  modalActions: {
+    gap: 10,
+    marginTop: 18,
   },
 });
