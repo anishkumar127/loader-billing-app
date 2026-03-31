@@ -2,41 +2,11 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
 
 import { ScreenScrollView, SectionTitle, Surface } from '../src/components/common';
+import { getStrings } from '../src/i18n/translations';
 import { MasterManagerSection, type MasterFieldConfig, type MasterItemSummary } from '../src/components/master-manager-section';
 import { useAppData } from '../src/store/app-store';
 
 type FormState = Record<string, string>;
-
-const COMPANY_FIELDS: MasterFieldConfig[] = [
-  { key: 'name', label: 'Company name', placeholder: 'Sachin Enterprises' },
-  { key: 'address', label: 'Address', placeholder: 'Full company address', multiline: true },
-  { key: 'phone', label: 'Phone', placeholder: '7031629000', keyboardType: 'phone-pad' },
-  { key: 'gst', label: 'GST or notes', placeholder: 'Optional GST / notes' },
-];
-
-const CUSTOMER_FIELDS: MasterFieldConfig[] = [
-  { key: 'name', label: 'Customer / party', placeholder: 'DR. S.S. Tanta MCH & RC' },
-  { key: 'siteName', label: 'Site / project', placeholder: 'Jan Sewa Hospital' },
-  { key: 'address', label: 'Address', placeholder: 'Project location', multiline: true },
-  { key: 'contactPerson', label: 'Contact person', placeholder: 'Optional contact' },
-  { key: 'phone', label: 'Phone', placeholder: 'Optional phone', keyboardType: 'phone-pad' },
-];
-
-const MACHINE_FIELDS: MasterFieldConfig[] = [
-  { key: 'name', label: 'Machine name', placeholder: 'Loader' },
-  { key: 'code', label: 'Machine code', placeholder: 'LDR-01' },
-  { key: 'type', label: 'Machine type', placeholder: 'Mitti / material shifting' },
-  { key: 'registrationNumber', label: 'Registration', placeholder: 'Optional registration' },
-];
-
-const BANK_FIELDS: MasterFieldConfig[] = [
-  { key: 'bankName', label: 'Bank name', placeholder: 'State Bank of India' },
-  { key: 'accountHolder', label: 'Account holder', placeholder: 'Account holder name' },
-  { key: 'accountNumber', label: 'Account number', placeholder: '61322789379', keyboardType: 'number-pad' },
-  { key: 'ifsc', label: 'IFSC', placeholder: 'SBIN0031570' },
-  { key: 'branch', label: 'Branch', placeholder: 'Branch name' },
-  { key: 'accountType', label: 'Account type', placeholder: 'Saving account' },
-];
 
 function createCompanyForm(values?: Partial<FormState>): FormState {
   return { name: values?.name ?? '', address: values?.address ?? '', phone: values?.phone ?? '', gst: values?.gst ?? '' };
@@ -86,7 +56,40 @@ export default function MastersScreen() {
     deleteCustomer,
     deleteMachine,
     deleteBank,
+    settings: { language },
   } = useAppData();
+  const strings = getStrings(language);
+
+  const companyFields: MasterFieldConfig[] = [
+    { key: 'name', label: strings.masters.companyName, placeholder: strings.masters.companyPlaceholder },
+    { key: 'address', label: strings.masters.address, placeholder: strings.masters.addressPlaceholder, multiline: true },
+    { key: 'phone', label: strings.masters.phone, placeholder: strings.masters.phonePlaceholder, keyboardType: 'phone-pad' },
+    { key: 'gst', label: strings.masters.gstNotes, placeholder: strings.masters.gstPlaceholder },
+  ];
+
+  const customerFields: MasterFieldConfig[] = [
+    { key: 'name', label: strings.masters.customerParty, placeholder: strings.masters.customerPlaceholder },
+    { key: 'siteName', label: strings.masters.siteProject, placeholder: strings.masters.sitePlaceholder },
+    { key: 'address', label: strings.masters.address, placeholder: strings.masters.projectAddressPlaceholder, multiline: true },
+    { key: 'contactPerson', label: strings.masters.contactPerson, placeholder: strings.masters.contactPlaceholder },
+    { key: 'phone', label: strings.masters.phone, placeholder: strings.masters.phonePlaceholder, keyboardType: 'phone-pad' },
+  ];
+
+  const machineFields: MasterFieldConfig[] = [
+    { key: 'name', label: strings.masters.machineName, placeholder: strings.masters.machineNamePlaceholder },
+    { key: 'code', label: strings.masters.machineCode, placeholder: strings.masters.machineCodePlaceholder },
+    { key: 'type', label: strings.masters.machineType, placeholder: strings.masters.machineTypePlaceholder },
+    { key: 'registrationNumber', label: strings.masters.registration, placeholder: strings.masters.registrationPlaceholder },
+  ];
+
+  const bankFields: MasterFieldConfig[] = [
+    { key: 'bankName', label: strings.masters.bankName, placeholder: strings.masters.bankNamePlaceholder },
+    { key: 'accountHolder', label: strings.masters.accountHolder, placeholder: strings.masters.accountHolderPlaceholder },
+    { key: 'accountNumber', label: strings.masters.accountNumber, placeholder: strings.masters.accountNumberPlaceholder, keyboardType: 'number-pad' },
+    { key: 'ifsc', label: strings.masters.ifsc, placeholder: strings.masters.ifscPlaceholder },
+    { key: 'branch', label: strings.masters.branch, placeholder: strings.masters.branchPlaceholder },
+    { key: 'accountType', label: strings.masters.accountType, placeholder: strings.masters.accountTypePlaceholder },
+  ];
 
   const [companyForm, setCompanyForm] = useState<FormState>(createCompanyForm());
   const [customerForm, setCustomerForm] = useState<FormState>(createCustomerForm());
@@ -99,28 +102,28 @@ export default function MastersScreen() {
   const [editingBankId, setEditingBankId] = useState<string | undefined>();
 
   const confirmDelete = (message: string, onConfirm: () => void) => {
-    Alert.alert('Delete item?', message, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onConfirm },
+    Alert.alert(strings.masters.deleteTitle, message, [
+      { text: strings.common.cancel, style: 'cancel' },
+      { text: strings.common.delete, style: 'destructive', onPress: onConfirm },
     ]);
   };
 
   const companyItems: MasterItemSummary[] = companies.map((company) => ({
     id: company.id,
     title: company.name,
-    lines: [company.address, company.phone || 'No phone saved', company.gst || 'No GST / notes'],
+    lines: [company.address, company.phone || strings.common.noPhoneSaved, company.gst || strings.common.noNotesSaved],
   }));
 
   const customerItems: MasterItemSummary[] = customers.map((customer) => ({
     id: customer.id,
     title: customer.name,
-    lines: [customer.siteName, customer.address, customer.phone || customer.contactPerson || 'No contact saved'],
+    lines: [customer.siteName, customer.address, customer.phone || customer.contactPerson || strings.common.noContactSaved],
   }));
 
   const machineItems: MasterItemSummary[] = machines.map((machine) => ({
     id: machine.id,
     title: machine.name,
-    lines: [machine.code, machine.type, machine.registrationNumber || 'No registration saved'],
+    lines: [machine.code, machine.type, machine.registrationNumber || strings.common.noRegistrationSaved],
   }));
 
   const bankItems: MasterItemSummary[] = banks.map((bank) => ({
@@ -132,28 +135,29 @@ export default function MastersScreen() {
   return (
     <ScreenScrollView>
       <SectionTitle
-        eyebrow="Reusable profiles"
-        title="Manage company, customer, machine, and bank masters"
-        description="Every new bill can select from these saved profiles instead of typing the same details again."
+        eyebrow={strings.masters.eyebrow}
+        title={strings.masters.title}
+        description={strings.masters.description}
       />
 
       <Surface>
-        <Text style={styles.tipText}>
-          Add your company, customer, machine, and bank details here first. New bills can then reuse these saved profiles.
-        </Text>
+        <Text style={styles.tipText}>{strings.masters.tip}</Text>
 
         <MasterManagerSection
-          title="Company profile"
-          description="Owner / billing company details shown in the PDF header."
+          title={strings.masters.companyProfile}
+          description={strings.masters.companyDescription}
           items={companyItems}
-          fields={COMPANY_FIELDS}
+          fields={companyFields}
           values={companyForm}
-          submitLabel={editingCompanyId ? 'Update Company' : 'Add Company'}
-          emptyText="No company profile saved yet."
+          submitLabel={editingCompanyId ? strings.masters.updateCompany : strings.masters.addCompany}
+          emptyTitle={strings.masters.nothingSavedYet}
+          emptyText={strings.masters.noCompany}
+          editLabel={strings.common.edit}
+          deleteLabel={strings.common.delete}
           onChange={(key, value) => setCompanyForm((current) => ({ ...current, [key]: value }))}
           onSubmit={() => {
             if (!companyForm.name.trim() || !companyForm.address.trim()) {
-              Alert.alert('Missing details', 'Company name and address are required.');
+              Alert.alert(strings.masters.missingDetailsTitle, strings.masters.companyRequired);
               return;
             }
 
@@ -187,21 +191,24 @@ export default function MastersScreen() {
             setEditingCompanyId(company.id);
             setCompanyForm(createCompanyForm({ name: company.name, address: company.address, phone: company.phone, gst: company.gst }));
           }}
-          onDelete={(id) => confirmDelete('This company profile will be removed from the master list.', () => deleteCompany(id))}
+          onDelete={(id) => confirmDelete(strings.masters.deleteCompanyMessage, () => deleteCompany(id))}
         />
 
         <MasterManagerSection
-          title="Customer / site"
-          description="Party, project, and site details shown in each monthly bill."
+          title={strings.masters.customerProfile}
+          description={strings.masters.customerDescription}
           items={customerItems}
-          fields={CUSTOMER_FIELDS}
+          fields={customerFields}
           values={customerForm}
-          submitLabel={editingCustomerId ? 'Update Customer' : 'Add Customer'}
-          emptyText="No customer / site profile saved yet."
+          submitLabel={editingCustomerId ? strings.masters.updateCustomer : strings.masters.addCustomer}
+          emptyTitle={strings.masters.nothingSavedYet}
+          emptyText={strings.masters.noCustomer}
+          editLabel={strings.common.edit}
+          deleteLabel={strings.common.delete}
           onChange={(key, value) => setCustomerForm((current) => ({ ...current, [key]: value }))}
           onSubmit={() => {
             if (!customerForm.name.trim() || !customerForm.siteName.trim()) {
-              Alert.alert('Missing details', 'Customer / party name and site name are required.');
+              Alert.alert(strings.masters.missingDetailsTitle, strings.masters.customerRequired);
               return;
             }
 
@@ -244,21 +251,24 @@ export default function MastersScreen() {
               })
             );
           }}
-          onDelete={(id) => confirmDelete('This customer / site will be removed from the master list.', () => deleteCustomer(id))}
+          onDelete={(id) => confirmDelete(strings.masters.deleteCustomerMessage, () => deleteCustomer(id))}
         />
 
         <MasterManagerSection
-          title="Machine profile"
-          description="Machine identity used in the bill header and working summary."
+          title={strings.masters.machineProfile}
+          description={strings.masters.machineDescription}
           items={machineItems}
-          fields={MACHINE_FIELDS}
+          fields={machineFields}
           values={machineForm}
-          submitLabel={editingMachineId ? 'Update Machine' : 'Add Machine'}
-          emptyText="No machine profile saved yet."
+          submitLabel={editingMachineId ? strings.masters.updateMachine : strings.masters.addMachine}
+          emptyTitle={strings.masters.nothingSavedYet}
+          emptyText={strings.masters.noMachine}
+          editLabel={strings.common.edit}
+          deleteLabel={strings.common.delete}
           onChange={(key, value) => setMachineForm((current) => ({ ...current, [key]: value }))}
           onSubmit={() => {
             if (!machineForm.name.trim() || !machineForm.code.trim()) {
-              Alert.alert('Missing details', 'Machine name and machine code are required.');
+              Alert.alert(strings.masters.missingDetailsTitle, strings.masters.machineRequired);
               return;
             }
 
@@ -299,21 +309,24 @@ export default function MastersScreen() {
               })
             );
           }}
-          onDelete={(id) => confirmDelete('This machine profile will be removed from the master list.', () => deleteMachine(id))}
+          onDelete={(id) => confirmDelete(strings.masters.deleteMachineMessage, () => deleteMachine(id))}
         />
 
         <MasterManagerSection
-          title="Bank profile"
-          description="Saved bank details printed at the bottom of the A4 PDF invoice."
+          title={strings.masters.bankProfile}
+          description={strings.masters.bankDescription}
           items={bankItems}
-          fields={BANK_FIELDS}
+          fields={bankFields}
           values={bankForm}
-          submitLabel={editingBankId ? 'Update Bank' : 'Add Bank'}
-          emptyText="No bank profile saved yet."
+          submitLabel={editingBankId ? strings.masters.updateBank : strings.masters.addBank}
+          emptyTitle={strings.masters.nothingSavedYet}
+          emptyText={strings.masters.noBank}
+          editLabel={strings.common.edit}
+          deleteLabel={strings.common.delete}
           onChange={(key, value) => setBankForm((current) => ({ ...current, [key]: value }))}
           onSubmit={() => {
             if (!bankForm.bankName.trim() || !bankForm.accountHolder.trim() || !bankForm.accountNumber.trim()) {
-              Alert.alert('Missing details', 'Bank name, account holder, and account number are required.');
+              Alert.alert(strings.masters.missingDetailsTitle, strings.masters.bankRequired);
               return;
             }
 
@@ -357,7 +370,7 @@ export default function MastersScreen() {
               })
             );
           }}
-          onDelete={(id) => confirmDelete('This bank profile will be removed from the master list.', () => deleteBank(id))}
+          onDelete={(id) => confirmDelete(strings.masters.deleteBankMessage, () => deleteBank(id))}
         />
       </Surface>
     </ScreenScrollView>

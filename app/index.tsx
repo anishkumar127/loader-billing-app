@@ -10,18 +10,28 @@ import {
   StatCard,
   Surface,
 } from '../src/components/common';
+import { getStrings } from '../src/i18n/translations';
 import { useAppData } from '../src/store/app-store';
 import { formatCurrency } from '../src/utils/calculations';
+import type { Language } from '../src/types';
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { bills, customers, createBill, isHydrated } = useAppData();
+  const {
+    bills,
+    customers,
+    createBill,
+    isHydrated,
+    setLanguage,
+    settings: { language },
+  } = useAppData();
+  const strings = getStrings(language);
 
   if (!isHydrated) {
     return (
       <ScreenScrollView>
         <Surface>
-          <Text style={styles.loadingText}>Loading your loader billing workspace...</Text>
+          <Text style={styles.loadingText}>{strings.dashboard.loadingWorkspace}</Text>
         </Surface>
       </ScreenScrollView>
     );
@@ -36,41 +46,55 @@ export default function DashboardScreen() {
     router.push(`/bills/${billId}`);
   };
 
+  const renderLanguageChip = (value: Language, label: string) => (
+    <Pressable
+      onPress={() => setLanguage(value)}
+      style={({ pressed }) => [
+        styles.languageChip,
+        language === value && styles.languageChipActive,
+        pressed && styles.languageChipPressed,
+      ]}
+    >
+      <Text style={[styles.languageChipLabel, language === value && styles.languageChipLabelActive]}>{label}</Text>
+    </Pressable>
+  );
+
   return (
     <ScreenScrollView>
-      {/* <SectionTitle
-        eyebrow="Construction billing"
-        // title="Track loader hours, diesel, and A4 invoices"
-        // description="Offline Expo app for monthly loader records with local storage and ready-to-share PDF bills."
-      /> */}
+      <Surface style={styles.languageCard}>
+        <Text style={styles.languageTitle}>{strings.language.title}</Text>
+        <Text style={styles.languageDescription}>{strings.language.description}</Text>
+        <View style={styles.languageRow}>
+          {renderLanguageChip('en', strings.language.english)}
+          {renderLanguageChip('hi', strings.language.hindi)}
+        </View>
+      </Surface>
 
       <Surface style={styles.heroCard}>
-        <Text style={styles.heroTitle}>Built for construction site daily running records</Text>
-        <Text style={styles.heroText}>
-          Enter working hours, subtract breaks, apply dynamic hourly rate, deduct diesel, and export the final bill in A4 format.
-        </Text>
+        <Text style={styles.heroTitle}>{strings.dashboard.heroTitle}</Text>
+        <Text style={styles.heroText}>{strings.dashboard.heroText}</Text>
         <View style={styles.heroActions}>
-          <ActionButton label="Create New Bill" onPress={handleCreateBill} />
-          <ActionButton label="Manage Masters" onPress={() => router.push('/masters')} variant="secondary" />
+          <ActionButton label={strings.common.createNewBill} onPress={handleCreateBill} />
+          <ActionButton label={strings.common.manageMasters} onPress={() => router.push('/masters')} variant="secondary" />
         </View>
       </Surface>
 
       <View style={styles.statsGrid}>
-        <StatCard label="Bills" value={String(bills.length)} tone="green" />
-        <StatCard label="Work Total" value={formatCurrency(totalWork)} tone="sand" />
-        <StatCard label="Net Payable" value={formatCurrency(totalNet)} tone="rust" />
+        <StatCard label={strings.dashboard.bills} value={String(bills.length)} tone="green" />
+        <StatCard label={strings.dashboard.workTotal} value={formatCurrency(totalWork)} tone="sand" />
+        <StatCard label={strings.dashboard.netPayable} value={formatCurrency(totalNet)} tone="rust" />
       </View>
 
       <SectionTitle
-        eyebrow="Monthly bills"
-        title="Recent bills"
-        description="Open a bill to edit entries, diesel summary, and PDF preview."
+        eyebrow={strings.dashboard.monthlyBills}
+        title={strings.dashboard.recentBills}
+        description={strings.dashboard.recentBillsDescription}
       />
 
       {bills.length === 0 ? (
         <EmptyCard
-          title="No bills yet"
-          description="Create your first monthly bill to start recording loader machine work."
+          title={strings.dashboard.noBillsTitle}
+          description={strings.dashboard.noBillsDescription}
         />
       ) : (
         bills.map((bill) => {
@@ -84,16 +108,16 @@ export default function DashboardScreen() {
             >
               <View style={styles.billHeader}>
                 <View>
-                  <Text style={styles.billNumber}>Bill #{bill.billNumber}</Text>
+                  <Text style={styles.billNumber}>{strings.dashboard.billPrefix} #{bill.billNumber}</Text>
                   <Text style={styles.billSubline}>{bill.monthLabel}</Text>
                 </View>
                 <Text style={styles.billAmount}>{formatCurrency(bill.totals.netPayable)}</Text>
               </View>
 
-              <KeyValueRow label="Customer" value={customer?.name ?? 'Select customer'} />
-              <KeyValueRow label="Bill date" value={bill.billDate} />
-              <KeyValueRow label="Entries" value={`${bill.entries.length} rows`} />
-              <KeyValueRow label="Diesel deduction" value={formatCurrency(bill.totals.dieselAmount)} />
+              <KeyValueRow label={strings.dashboard.customer} value={customer?.name ?? strings.dashboard.selectCustomer} />
+              <KeyValueRow label={strings.dashboard.billDate} value={bill.billDate} />
+              <KeyValueRow label={strings.dashboard.entries} value={`${bill.entries.length} ${strings.dashboard.rows}`} />
+              <KeyValueRow label={strings.dashboard.dieselDeduction} value={formatCurrency(bill.totals.dieselAmount)} />
             </Pressable>
           );
         })
@@ -106,6 +130,50 @@ const styles = StyleSheet.create({
   loadingText: {
     color: '#3d3d2f',
     fontSize: 16,
+  },
+  languageCard: {
+    backgroundColor: '#fef7eb',
+    borderColor: '#e6d2b1',
+    borderWidth: 1,
+  },
+  languageTitle: {
+    color: '#2b2017',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  languageDescription: {
+    color: '#776553',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 6,
+  },
+  languageRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  languageChip: {
+    backgroundColor: '#fffdf8',
+    borderColor: '#dbc9aa',
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  languageChipActive: {
+    backgroundColor: '#1d2924',
+    borderColor: '#1d2924',
+  },
+  languageChipPressed: {
+    opacity: 0.9,
+  },
+  languageChipLabel: {
+    color: '#34271d',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  languageChipLabelActive: {
+    color: '#f6ead4',
   },
   heroCard: {
     backgroundColor: '#14211d',

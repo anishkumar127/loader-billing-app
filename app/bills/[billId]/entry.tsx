@@ -10,8 +10,9 @@ import {
   SectionTitle,
   Surface,
 } from '../../../src/components/common';
+import { getStrings } from '../../../src/i18n/translations';
 import { useAppData } from '../../../src/store/app-store';
-import { calculateEntry, formatCurrency } from '../../../src/utils/calculations';
+import { calculateEntry, formatCurrency, formatDurationLocalized } from '../../../src/utils/calculations';
 import { getTodayIso } from '../../../src/utils/date';
 
 function readParam(value: string | string[] | undefined): string {
@@ -24,7 +25,13 @@ export default function EntryEditorScreen() {
   const billId = readParam(params.billId);
   const entryId = readParam(params.entryId);
 
-  const { bills, upsertEntry, deleteEntry } = useAppData();
+  const {
+    bills,
+    upsertEntry,
+    deleteEntry,
+    settings: { language },
+  } = useAppData();
+  const strings = getStrings(language);
   const bill = bills.find((item) => item.id === billId);
   const existingEntry = bill?.entries.find((entry) => entry.id === entryId);
 
@@ -38,7 +45,7 @@ export default function EntryEditorScreen() {
     ? calculateEntry(startTime, endTime, parsedBreakMinutes, bill.hourlyRate)
     : {
         isValid: false as const,
-        error: 'Bill not found.',
+        error: strings.entry.genericBillNotFound,
         totalMinutes: 0,
         displayDuration: '00 HOURS 00 MINUTES',
         amount: 0,
@@ -47,7 +54,7 @@ export default function EntryEditorScreen() {
   if (!bill) {
     return (
       <ScreenScrollView>
-        <EmptyCard title="Bill not found" description="Go back to the dashboard and reopen a valid monthly bill." />
+        <EmptyCard title={strings.entry.billNotFoundTitle} description={strings.entry.billNotFoundDescription} />
       </ScreenScrollView>
     );
   }
@@ -55,38 +62,38 @@ export default function EntryEditorScreen() {
   return (
     <ScreenScrollView>
       <SectionTitle
-        eyebrow={existingEntry ? 'Update entry' : 'Add entry'}
-        title={existingEntry ? existingEntry.date : 'New daily work row'}
-        description="Enter date, start time, end time, and break minutes. The app will calculate total running time and amount automatically."
+        eyebrow={existingEntry ? strings.entry.updateEyebrow : strings.entry.addEyebrow}
+        title={existingEntry ? existingEntry.date : strings.entry.newDailyRow}
+        description={strings.entry.description}
       />
 
       <Surface>
-        <Text style={styles.rateText}>Current hourly rate: {formatCurrency(bill.hourlyRate)}</Text>
+        <Text style={styles.rateText}>{strings.entry.currentHourlyRate}: {formatCurrency(bill.hourlyRate)}</Text>
 
         <LabeledInput
-          label="Work date"
+          label={strings.entry.workDate}
           value={date}
           onChangeText={setDate}
           placeholder="YYYY-MM-DD"
-          helperText="Use the same ISO date format used across the bill."
+          helperText={strings.entry.workDateHelper}
         />
-        <LabeledInput label="Start time" value={startTime} onChangeText={setStartTime} placeholder="09:15" helperText="Use 24-hour format HH:MM." />
-        <LabeledInput label="End time" value={endTime} onChangeText={setEndTime} placeholder="17:45" helperText="Same-day end time only for v1." />
-        <LabeledInput label="Break minutes" value={breakMinutes} onChangeText={setBreakMinutes} placeholder="30" keyboardType="number-pad" />
+        <LabeledInput label={strings.entry.startTime} value={startTime} onChangeText={setStartTime} placeholder="09:15" helperText={strings.entry.startTimeHelper} />
+        <LabeledInput label={strings.entry.endTime} value={endTime} onChangeText={setEndTime} placeholder="17:45" helperText={strings.entry.endTimeHelper} />
+        <LabeledInput label={strings.entry.breakMinutes} value={breakMinutes} onChangeText={setBreakMinutes} placeholder="30" keyboardType="number-pad" />
       </Surface>
 
       <Surface>
-        <Text style={styles.previewTitle}>Live calculation</Text>
-        <Text style={styles.previewValue}>Duration: {calculation.displayDuration}</Text>
-        <Text style={styles.previewValue}>Amount: {formatCurrency(calculation.amount)}</Text>
+        <Text style={styles.previewTitle}>{strings.entry.liveCalculation}</Text>
+        <Text style={styles.previewValue}>{strings.entry.duration}: {formatDurationLocalized(calculation.totalMinutes, language)}</Text>
+        <Text style={styles.previewValue}>{strings.entry.amount}: {formatCurrency(calculation.amount)}</Text>
         <Text style={[styles.validationText, calculation.isValid ? styles.validationOk : styles.validationError]}>
-          {calculation.isValid ? 'Ready to save this row.' : calculation.error}
+          {calculation.isValid ? strings.entry.readyToSave : calculation.error}
         </Text>
       </Surface>
 
       <View style={styles.actions}>
         <ActionButton
-          label={existingEntry ? 'Update Entry' : 'Save Entry'}
+          label={existingEntry ? strings.entry.updateEntry : strings.entry.saveEntry}
           onPress={() => {
             const result = upsertEntry(bill.id, {
               id: existingEntry?.id,
@@ -97,7 +104,7 @@ export default function EntryEditorScreen() {
             });
 
             if (!result.ok) {
-              Alert.alert('Cannot save entry', result.error);
+              Alert.alert(strings.entry.cannotSaveTitle, result.error);
               return;
             }
 
@@ -108,12 +115,12 @@ export default function EntryEditorScreen() {
 
         {existingEntry ? (
           <ActionButton
-            label="Delete Entry"
+            label={strings.entry.deleteEntry}
             onPress={() =>
-              Alert.alert('Delete entry?', 'This daily work row will be removed from the bill.', [
-                { text: 'Cancel', style: 'cancel' },
+              Alert.alert(strings.entry.deleteEntryTitle, strings.entry.deleteEntryMessage, [
+                { text: strings.common.cancel, style: 'cancel' },
                 {
-                  text: 'Delete',
+                  text: strings.common.delete,
                   style: 'destructive',
                   onPress: () => {
                     deleteEntry(bill.id, existingEntry.id);

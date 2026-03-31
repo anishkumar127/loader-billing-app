@@ -9,6 +9,7 @@ import type {
   CustomerProfile,
   DieselSummary,
   EntryDraft,
+  Language,
   MachineProfile,
   WorkEntry,
 } from '../types';
@@ -26,6 +27,7 @@ interface SaveResult {
 interface AppDataContextValue extends AppState {
   isHydrated: boolean;
   createBill: () => string;
+  setLanguage: (language: Language) => void;
   updateBillMeta: (
     billId: string,
     patch: Partial<
@@ -68,13 +70,15 @@ function createSeedState(): AppState {
     bills: [],
     settings: {
       nextBillSequence: 1,
+      language: 'en',
     },
   };
 }
 
 function createEmptyBill(
   sequence: number,
-  defaults: Pick<AppState, 'companies' | 'customers' | 'machines' | 'banks'>
+  defaults: Pick<AppState, 'companies' | 'customers' | 'machines' | 'banks'>,
+  language: Language
 ): Bill {
   const monthRange = getMonthRange();
   const now = new Date().toISOString();
@@ -83,7 +87,7 @@ function createEmptyBill(
     id: createId('bill'),
     billNumber: String(sequence).padStart(2, '0'),
     billDate: getTodayIso(),
-    monthLabel: getCurrentMonthLabel(),
+    monthLabel: getCurrentMonthLabel(new Date(), language),
     hourlyRate: 1200,
     companyProfileId: defaults.companies[0]?.id,
     customerProfileId: defaults.customers[0]?.id,
@@ -125,6 +129,7 @@ function normalizeState(rawState: AppState): AppState {
     bills,
     settings: {
       nextBillSequence,
+      language: rawState.settings?.language ?? 'en',
     },
   };
 }
@@ -171,14 +176,24 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const value: AppDataContextValue = {
     ...state,
     isHydrated,
+    setLanguage: (language) => {
+      setState((current) => ({
+        ...current,
+        settings: {
+          ...current.settings,
+          language,
+        },
+      }));
+    },
     createBill: () => {
-      const bill = createEmptyBill(state.settings.nextBillSequence, state);
+      const bill = createEmptyBill(state.settings.nextBillSequence, state, state.settings.language);
 
       setState((current) => ({
         ...current,
         bills: [bill, ...current.bills],
         settings: {
           nextBillSequence: current.settings.nextBillSequence + 1,
+          language: current.settings.language,
         },
       }));
 

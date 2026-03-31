@@ -1,9 +1,11 @@
-import type { BankProfile, Bill, CompanyProfile, CustomerProfile, MachineProfile } from '../types';
-import { formatCurrency } from './calculations';
+import { getStrings } from '../i18n/translations';
+import type { BankProfile, Bill, CompanyProfile, CustomerProfile, Language, MachineProfile } from '../types';
+import { formatCurrency, formatDurationLocalized } from './calculations';
 import { formatDisplayDate } from './date';
 
 interface BillHtmlInput {
   bill: Bill;
+  language: Language;
   company?: CompanyProfile;
   customer?: CustomerProfile;
   machine?: MachineProfile;
@@ -19,12 +21,13 @@ function escapeHtml(value: string | undefined): string {
     .replaceAll("'", '&#039;');
 }
 
-export function buildBillHtml({ bill, company, customer, machine, bank }: BillHtmlInput): string {
+export function buildBillHtml({ bill, language, company, customer, machine, bank }: BillHtmlInput): string {
+  const strings = getStrings(language);
   const rowMarkup =
     bill.entries.length === 0
       ? `
         <tr>
-          <td colspan="4" class="empty-row">No daily work entries added</td>
+          <td colspan="4" class="empty-row">${strings.pdf.noEntries}</td>
         </tr>
       `
       : bill.entries
@@ -33,10 +36,10 @@ export function buildBillHtml({ bill, company, customer, machine, bank }: BillHt
               <tr>
                 <td>${escapeHtml(formatDisplayDate(entry.date))}</td>
                 <td>
-                  <strong>${escapeHtml(entry.startTime)} to ${escapeHtml(entry.endTime)}</strong><br />
-                  Break: ${entry.breakMinutes} minutes
+                  <strong>${escapeHtml(entry.startTime)} - ${escapeHtml(entry.endTime)}</strong><br />
+                  ${strings.pdf.break}: ${entry.breakMinutes} ${strings.pdf.minutes}
                 </td>
-                <td>${escapeHtml(entry.displayDuration)}</td>
+                <td>${escapeHtml(formatDurationLocalized(entry.totalMinutes, language))}</td>
                 <td class="amount-cell">${escapeHtml(formatCurrency(entry.amount))}</td>
               </tr>
             `
@@ -187,30 +190,30 @@ export function buildBillHtml({ bill, company, customer, machine, bank }: BillHt
       <body>
         <div class="header">
           <div>
-            <div class="brand">${escapeHtml(company?.name ?? 'Loader Billing')}</div>
-            <div class="muted">${escapeHtml(company?.address ?? 'Company address')}</div>
+            <div class="brand">${escapeHtml(company?.name ?? strings.pdf.appName)}</div>
+            <div class="muted">${escapeHtml(company?.address ?? strings.pdf.companyAddress)}</div>
             <div class="muted">${escapeHtml(company?.phone ?? '')}</div>
           </div>
           <div>
-            <div><strong>Bill No.</strong> ${escapeHtml(bill.billNumber)}</div>
-            <div><strong>Date</strong> ${escapeHtml(formatDisplayDate(bill.billDate))}</div>
-            <div><strong>Month</strong> ${escapeHtml(bill.monthLabel)}</div>
+            <div><strong>${strings.pdf.billNo}</strong> ${escapeHtml(bill.billNumber)}</div>
+            <div><strong>${strings.pdf.date}</strong> ${escapeHtml(formatDisplayDate(bill.billDate))}</div>
+            <div><strong>${strings.pdf.month}</strong> ${escapeHtml(bill.monthLabel)}</div>
           </div>
         </div>
 
         <div class="meta-grid">
           <div class="meta-row">
             <div class="meta-cell">
-              <div class="section-title">To</div>
-              <div><strong>${escapeHtml(customer?.name ?? 'Customer')}</strong></div>
+              <div class="section-title">${strings.pdf.to}</div>
+              <div><strong>${escapeHtml(customer?.name ?? strings.pdf.customer)}</strong></div>
               <div>${escapeHtml(customer?.siteName ?? '')}</div>
               <div>${escapeHtml(customer?.address ?? '')}</div>
             </div>
             <div class="meta-cell">
-              <div class="section-title">Machine Details</div>
-              <div><strong>${escapeHtml(machine?.name ?? 'Machine')}</strong></div>
-              <div>${escapeHtml(machine ? `${machine.code} • ${machine.type}` : 'Code and type not selected')}</div>
-              <div>Hourly rate: ${escapeHtml(formatCurrency(bill.hourlyRate))}</div>
+              <div class="section-title">${strings.pdf.machineDetails}</div>
+              <div><strong>${escapeHtml(machine?.name ?? strings.pdf.machine)}</strong></div>
+              <div>${escapeHtml(machine ? `${machine.code} • ${machine.type}` : strings.pdf.codeTypeNotSelected)}</div>
+              <div>${strings.pdf.hourlyRate}: ${escapeHtml(formatCurrency(bill.hourlyRate))}</div>
             </div>
           </div>
         </div>
@@ -218,10 +221,10 @@ export function buildBillHtml({ bill, company, customer, machine, bank }: BillHt
         <table>
           <thead>
             <tr>
-              <th style="width: 18%;">Date</th>
-              <th style="width: 40%;">Start / End / Break</th>
-              <th style="width: 22%;">Total Time</th>
-              <th style="width: 20%;">Amount</th>
+              <th style="width: 18%;">${strings.pdf.dateColumn}</th>
+              <th style="width: 40%;">${strings.pdf.startEndBreak}</th>
+              <th style="width: 22%;">${strings.pdf.totalTime}</th>
+              <th style="width: 20%;">${strings.pdf.amount}</th>
             </tr>
           </thead>
           <tbody>
@@ -231,32 +234,32 @@ export function buildBillHtml({ bill, company, customer, machine, bank }: BillHt
 
         <table class="totals">
           <tr>
-            <td class="label">Work total</td>
+            <td class="label">${strings.pdf.workTotal}</td>
             <td class="amount-cell">${escapeHtml(formatCurrency(bill.totals.workTotal))}</td>
           </tr>
           <tr>
-            <td class="label">Diesel deduction</td>
+            <td class="label">${strings.pdf.dieselDeduction}</td>
             <td class="amount-cell">${escapeHtml(formatCurrency(bill.totals.dieselAmount))}</td>
           </tr>
           <tr>
-            <td class="label highlight">Net payable</td>
+            <td class="label highlight">${strings.pdf.netPayable}</td>
             <td class="amount-cell highlight">${escapeHtml(formatCurrency(bill.totals.netPayable))}</td>
           </tr>
         </table>
 
         <div class="footer-grid">
           <div class="footer-cell">
-            <div class="section-title">Diesel</div>
-            <div>${escapeHtml(formatDisplayDate(bill.diesel.fromDate))} to ${escapeHtml(formatDisplayDate(bill.diesel.toDate))}</div>
+            <div class="section-title">${strings.pdf.diesel}</div>
+            <div>${escapeHtml(formatDisplayDate(bill.diesel.fromDate))} - ${escapeHtml(formatDisplayDate(bill.diesel.toDate))}</div>
             <div>${bill.diesel.litres} LTR × ${escapeHtml(formatCurrency(bill.diesel.ratePerLitre))}</div>
-            <div><strong>Total deduction:</strong> ${escapeHtml(formatCurrency(bill.totals.dieselAmount))}</div>
+            <div><strong>${strings.pdf.totalDeduction}</strong> ${escapeHtml(formatCurrency(bill.totals.dieselAmount))}</div>
           </div>
           <div class="footer-cell">
-            <div class="section-title">Bank Details</div>
-            <div><strong>${escapeHtml(bank?.bankName ?? 'Bank')}</strong></div>
+            <div class="section-title">${strings.pdf.bankDetails}</div>
+            <div><strong>${escapeHtml(bank?.bankName ?? strings.pdf.bank)}</strong></div>
             <div>${escapeHtml(bank?.accountHolder ?? '')}</div>
-            <div>A/C ${escapeHtml(bank?.accountNumber ?? '')}</div>
-            <div>IFSC ${escapeHtml(bank?.ifsc ?? '')}</div>
+            <div>${strings.pdf.accountShort} ${escapeHtml(bank?.accountNumber ?? '')}</div>
+            <div>${strings.pdf.ifsc} ${escapeHtml(bank?.ifsc ?? '')}</div>
             <div>${escapeHtml(bank ? `${bank.branch} • ${bank.accountType}` : '')}</div>
           </div>
         </div>

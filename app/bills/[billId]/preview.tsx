@@ -1,9 +1,8 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useMemo, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
 
 import {
   ActionButton,
@@ -14,8 +13,9 @@ import {
   Surface,
   ValidationModal,
 } from '../../../src/components/common';
+import { getStrings } from '../../../src/i18n/translations';
 import { useAppData } from '../../../src/store/app-store';
-import { formatCurrency } from '../../../src/utils/calculations';
+import { formatCurrency, formatDurationLocalized } from '../../../src/utils/calculations';
 import { buildBillHtml } from '../../../src/utils/pdf';
 import { validateBillForPdf } from '../../../src/utils/pdf-validation';
 
@@ -30,38 +30,53 @@ export default function BillPreviewScreen() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [showValidationModal, setShowValidationModal] = useState(false);
 
-  const { bills, companies, customers, machines, banks } = useAppData();
+  const {
+    bills,
+    companies,
+    customers,
+    machines,
+    banks,
+    settings: { language },
+  } = useAppData();
+  const strings = getStrings(language);
   const bill = bills.find((item) => item.id === billId);
+  const company = bill ? companies.find((item) => item.id === bill.companyProfileId) : undefined;
+  const customer = bill ? customers.find((item) => item.id === bill.customerProfileId) : undefined;
+  const machine = bill ? machines.find((item) => item.id === bill.machineProfileId) : undefined;
+  const bank = bill ? banks.find((item) => item.id === bill.bankProfileId) : undefined;
+  const pdfValidation = useMemo(
+    () =>
+      !bill
+        ? {
+            isValid: false,
+            missingItems: [],
+            needsMasters: false,
+            needsEntries: false,
+          }
+        : validateBillForPdf({
+            bill,
+            language,
+            company,
+            customer,
+            machine,
+            bank,
+          }),
+    [bank, bill, company, customer, language, machine]
+  );
+
+  useEffect(() => {
+    if (bill && !pdfValidation.isValid) {
+      setShowValidationModal(true);
+    }
+  }, [bill, pdfValidation.isValid]);
 
   if (!bill) {
     return (
       <ScreenScrollView>
-        <EmptyCard title="Bill not found" description="This bill may have been deleted. Open a valid bill and try again." />
+        <EmptyCard title={strings.entry.billNotFoundTitle} description={strings.entry.billNotFoundDescription} />
       </ScreenScrollView>
     );
   }
-
-  const company = companies.find((item) => item.id === bill.companyProfileId);
-  const customer = customers.find((item) => item.id === bill.customerProfileId);
-  const machine = machines.find((item) => item.id === bill.machineProfileId);
-  const bank = banks.find((item) => item.id === bill.bankProfileId);
-  const pdfValidation = useMemo(
-    () =>
-      validateBillForPdf({
-        bill,
-        company,
-        customer,
-        machine,
-        bank,
-      }),
-    [bank, bill, company, customer, machine]
-  );
-
-  useEffect(() => {
-    if (!pdfValidation.isValid) {
-      setShowValidationModal(true);
-    }
-  }, [pdfValidation.isValid]);
 
   const handleSharePdf = async () => {
     if (!pdfValidation.isValid) {
@@ -71,7 +86,7 @@ export default function BillPreviewScreen() {
 
     try {
       setIsGenerating(true);
-      const html = buildBillHtml({ bill, company, customer, machine, bank });
+      const html = buildBillHtml({ bill, language, company, customer, machine, bank });
       const file = await Print.printToFileAsync({ html, base64: false });
       const canShare = await Sharing.isAvailableAsync();
 
@@ -79,14 +94,14 @@ export default function BillPreviewScreen() {
         await Sharing.shareAsync(file.uri, {
           UTI: '.pdf',
           mimeType: 'application/pdf',
-          dialogTitle: `Loader bill ${bill.billNumber}`,
+          dialogTitle: `${strings.preview.dialogTitlePrefix} ${bill.billNumber}`,
         });
       } else {
-        Alert.alert('PDF generated', `Saved at:\n${file.uri}`);
+        Alert.alert(strings.preview.pdfGenerated, `Saved at:\n${file.uri}`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown PDF generation error.';
-      Alert.alert('PDF generation failed', message);
+      Alert.alert(strings.preview.pdfFailed, message);
     } finally {
       setIsGenerating(false);
     }
@@ -96,84 +111,86 @@ export default function BillPreviewScreen() {
     <>
       <ScreenScrollView>
         <SectionTitle
-          eyebrow="Preview before export"
-          title={`Bill #${bill.billNumber}`}
-          description="This mobile preview shows the same data that will be placed into the final A4 invoice PDF."
+          eyebrow={strings.preview.eyebrow}
+          title={`${strings.preview.previewTitlePrefix} #${bill.billNumber}`}
+          description={strings.preview.description}
         />
 
         {!pdfValidation.isValid ? (
           <Surface style={styles.bannerCard}>
-            <Text style={styles.bannerTitle}>Finish the bill first</Text>
-            <Text style={styles.bannerText}>
-              Some required bill details are still missing. Use the popup actions below to complete the bill and then return to preview.
-            </Text>
+            <Text style={styles.bannerTitle}>{strings.preview.bannerTitle}</Text>
+            <Text style={styles.bannerText}>{strings.preview.bannerText}</Text>
           </Surface>
         ) : null}
 
         <Surface style={styles.previewShell}>
-          <Text style={styles.companyName}>{company?.name ?? 'Select company'}</Text>
-          <Text style={styles.companyLine}>{company?.address ?? 'Company address missing'}</Text>
-          <Text style={styles.metaLine}>Bill No. {bill.billNumber} • Date {bill.billDate}</Text>
+          <Text style={styles.companyName}>{company?.name ?? strings.preview.selectCompany}</Text>
+          <Text style={styles.companyLine}>{company?.address ?? strings.preview.companyAddressMissing}</Text>
+          <Text style={styles.metaLine}>{strings.pdf.billNo} {bill.billNumber} • {strings.pdf.date} {bill.billDate}</Text>
 
           <View style={styles.divider} />
 
-          <Text style={styles.sectionHeader}>Customer / site</Text>
-          <Text style={styles.previewText}>{customer?.name ?? 'Customer not selected'}</Text>
-          <Text style={styles.previewSubtext}>{customer?.siteName ?? 'Site not selected'}</Text>
-          <Text style={styles.previewSubtext}>{customer?.address ?? 'Customer address missing'}</Text>
+          <Text style={styles.sectionHeader}>{strings.preview.customerSite}</Text>
+          <Text style={styles.previewText}>{customer?.name ?? strings.preview.customerNotSelected}</Text>
+          <Text style={styles.previewSubtext}>{customer?.siteName ?? strings.preview.siteNotSelected}</Text>
+          <Text style={styles.previewSubtext}>{customer?.address ?? strings.preview.customerAddressMissing}</Text>
 
-          <Text style={styles.sectionHeader}>Machine & rate</Text>
-          <Text style={styles.previewText}>{machine?.name ?? 'Machine not selected'}</Text>
-          <Text style={styles.previewSubtext}>{machine ? `${machine.code} • ${machine.type}` : 'Machine code and type missing'}</Text>
-          <Text style={styles.previewSubtext}>Hourly rate: {formatCurrency(bill.hourlyRate)}</Text>
-          <Text style={styles.previewSubtext}>Month: {bill.monthLabel}</Text>
+          <Text style={styles.sectionHeader}>{strings.preview.machineRate}</Text>
+          <Text style={styles.previewText}>{machine?.name ?? strings.preview.machineNotSelected}</Text>
+          <Text style={styles.previewSubtext}>{machine ? `${machine.code} • ${machine.type}` : strings.preview.machineCodeMissing}</Text>
+          <Text style={styles.previewSubtext}>{strings.pdf.hourlyRate}: {formatCurrency(bill.hourlyRate)}</Text>
+          <Text style={styles.previewSubtext}>{strings.preview.month}: {bill.monthLabel}</Text>
 
-          <Text style={styles.sectionHeader}>Rows</Text>
+          <Text style={styles.sectionHeader}>{strings.preview.rows}</Text>
           {bill.entries.length === 0 ? (
-            <Text style={styles.previewSubtext}>No rows added yet.</Text>
+            <Text style={styles.previewSubtext}>{strings.preview.noRows}</Text>
           ) : (
             bill.entries.map((entry) => (
               <View key={entry.id} style={styles.previewRow}>
                 <View style={styles.previewRowMain}>
                   <Text style={styles.previewText}>{entry.date}</Text>
                   <Text style={styles.previewSubtext}>
-                    {entry.startTime} to {entry.endTime} • Break {entry.breakMinutes} min
+                    {entry.startTime} - {entry.endTime} • {strings.pdf.break} {entry.breakMinutes} {strings.bill.minShort}
                   </Text>
                 </View>
                 <View style={styles.previewRowSide}>
-                  <Text style={styles.previewText}>{entry.displayDuration}</Text>
+                  <Text style={styles.previewText}>{formatDurationLocalized(entry.totalMinutes, language)}</Text>
                   <Text style={styles.previewAmount}>{formatCurrency(entry.amount)}</Text>
                 </View>
               </View>
             ))
           )}
 
-          <Text style={styles.sectionHeader}>Totals</Text>
-          <KeyValueRow label="Work total" value={formatCurrency(bill.totals.workTotal)} />
-          <KeyValueRow label="Diesel deduction" value={formatCurrency(bill.totals.dieselAmount)} />
-          <KeyValueRow label="Net payable" value={formatCurrency(bill.totals.netPayable)} highlight />
+          <Text style={styles.sectionHeader}>{strings.preview.totals}</Text>
+          <KeyValueRow label={strings.bill.workTotal} value={formatCurrency(bill.totals.workTotal)} />
+          <KeyValueRow label={strings.bill.dieselDeduction} value={formatCurrency(bill.totals.dieselAmount)} />
+          <KeyValueRow label={strings.bill.netPayable} value={formatCurrency(bill.totals.netPayable)} highlight />
 
-          <Text style={styles.sectionHeader}>Diesel</Text>
+          <Text style={styles.sectionHeader}>{strings.preview.diesel}</Text>
           <Text style={styles.previewSubtext}>
-            {bill.diesel.fromDate} to {bill.diesel.toDate} • {bill.diesel.litres} LTR × {formatCurrency(bill.diesel.ratePerLitre)}
+            {bill.diesel.fromDate} - {bill.diesel.toDate} • {bill.diesel.litres} LTR × {formatCurrency(bill.diesel.ratePerLitre)}
           </Text>
 
-          <Text style={styles.sectionHeader}>Bank details</Text>
-          <Text style={styles.previewText}>{bank?.bankName ?? 'Bank not selected'}</Text>
-          <Text style={styles.previewSubtext}>{bank?.accountHolder ?? 'Account holder missing'}</Text>
-          <Text style={styles.previewSubtext}>{bank ? `${bank.accountNumber} • ${bank.ifsc}` : 'Account number and IFSC missing'}</Text>
-          <Text style={styles.previewSubtext}>{bank ? `${bank.branch} • ${bank.accountType}` : 'Branch and account type missing'}</Text>
+          <Text style={styles.sectionHeader}>{strings.preview.bankDetails}</Text>
+          <Text style={styles.previewText}>{bank?.bankName ?? strings.preview.bankNotSelected}</Text>
+          <Text style={styles.previewSubtext}>{bank?.accountHolder ?? strings.preview.accountHolderMissing}</Text>
+          <Text style={styles.previewSubtext}>{bank ? `${bank.accountNumber} • ${bank.ifsc}` : strings.preview.accountMissing}</Text>
+          <Text style={styles.previewSubtext}>{bank ? `${bank.branch} • ${bank.accountType}` : strings.preview.branchMissing}</Text>
         </Surface>
 
-        <ActionButton label={isGenerating ? 'Generating PDF...' : 'Generate & Share PDF'} onPress={handleSharePdf} disabled={isGenerating} />
+        <ActionButton
+          label={isGenerating ? strings.common.generatingPdf : strings.common.generateSharePdf}
+          onPress={handleSharePdf}
+          disabled={isGenerating}
+        />
       </ScreenScrollView>
 
       <ValidationModal
         visible={showValidationModal}
-        title="Please complete the bill first"
-        description="Preview and PDF export are available after the required bill details and at least one work entry are added."
+        title={strings.validation.completeBillFirstTitle}
+        description={strings.validation.completeBillFirstDescription}
         items={pdfValidation.missingItems}
-        primaryLabel={pdfValidation.needsMasters ? 'Open Masters' : 'Add Entry'}
+        primaryLabel={pdfValidation.needsMasters ? strings.common.openMasters : strings.common.addEntry}
         onPrimaryPress={() => {
           setShowValidationModal(false);
           if (pdfValidation.needsMasters) {
@@ -183,7 +200,8 @@ export default function BillPreviewScreen() {
 
           router.push(`/bills/${bill.id}/entry`);
         }}
-        secondaryLabel={pdfValidation.needsMasters && pdfValidation.needsEntries ? 'Add Entry' : undefined}
+        secondaryLabel={pdfValidation.needsMasters && pdfValidation.needsEntries ? strings.common.addEntry : undefined}
+        closeLabel={strings.common.close}
         onSecondaryPress={
           pdfValidation.needsMasters && pdfValidation.needsEntries
             ? () => {
